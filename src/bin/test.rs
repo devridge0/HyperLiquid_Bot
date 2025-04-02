@@ -1,5 +1,6 @@
 #![allow(unused_imports)]
 #![allow(unused_mut)]
+#![allow(unused_variables)]
 
 use ethers::signers::LocalWallet;
 use ethers::types::H160;
@@ -18,7 +19,6 @@ use tokio::{
 };
 
 use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
-
 use kwant::indicators::{Rsi,Price, Indicator};
 use hyperliquid_rust_bot::market::{Market, MarketCommand};
 use hyperliquid_rust_bot::trade_setup::{TradeParams, Strategy, Risk};
@@ -28,7 +28,7 @@ use flume::{bounded, TrySendError};
 
 const SIZE: f32 = 1.0;
 const COIN: &str = "SOL";
-const TF: &str = "1m";
+const TF: &str = "5m";
 
 #[tokio::main]
 async fn main(){
@@ -46,7 +46,7 @@ async fn main(){
         .await
         .unwrap();
 
-    let mut rsi = Rsi::new(14, 14, None);
+    let mut rsi = Rsi::new(14, 14, Some(10));
     rsi.load(&load_candles(&info_client, COIN, TF, rsi.period() as u64 *3).await);
 
     let trade_params = TradeParams {
@@ -111,17 +111,23 @@ async fn main(){
             }
             
             if let Some(stoch_rsi) = rsi.get_stoch_rsi(){
-                println!("STOCH-K: {}", stoch_rsi);
+                println!("🔵STOCH-K: {}", stoch_rsi);
             }
             
             if let Some(stoch_rsi) = rsi.get_stoch_signal(){
-                println!("STOCH-D: {}", stoch_rsi);
+                println!("🟠STOCH-D: {}", stoch_rsi);
             }
+
             if let Some(rsi_value) = rsi.get_last(){
-                println!("RSI: {}",&rsi_value);
+                println!("🟣RSI: {}",&rsi_value);
                 let _ = tx.try_send(MarketCommand::ExecuteTrade { size: SIZE, rsi: rsi_value});
                     
             };
+
+            if let Some(sma_rsi) = rsi.get_sma_rsi(){
+                println!("🟢SMA: {}", sma_rsi);
+            }
+            
 
         }
 
